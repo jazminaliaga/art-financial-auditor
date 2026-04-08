@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auditoría Financiera ART (Mock)</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <div id="seccionCarga" class="no-print">
+            <h2 style="color: var(--acento); border-bottom: 2px solid var(--acento); padding-bottom: 10px;">Carga de
+                Siniestros - Auditoría ART</h2>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>N° Siniestro</label>
+                    <input type="text" id="nroSiniestro" placeholder="Ej: 1-123456">
+                </div>
+                <div class="form-group">
+                    <label>Liquidado ART ($)</label>
+                    <input type="number" id="liquidadoArt" step="0.01" placeholder="Ej: 450000">
+                </div>
+                <div class="form-group">
+                    <label>Subir XMLs de los meses afectados</label>
+                    <input type="file" id="xmlFile" accept=".xml" multiple onchange="cargarXMLs(event)">
+                    <span class="help-text">Extrae Agente, Meses y Remuneración.</span>
+                </div>
+            </div>
+
+            <input type="hidden" id="mesBase">
+
+            <div id="contenedor-periodos"></div>
+
+            <button onclick="procesarSiniestro()" style="font-size: 16px; margin-top: 10px;">Calcular y Guardar
+                Siniestro</button>
+
+            <div id="contenedorTablaCarga" style="margin-top: 40px;">
+                <h3 style="border-bottom: 1px solid #ccc; padding-bottom: 5px;">Siniestros Cargados en el Lote</h3>
+                <table id="tablaResumen">
+                    <thead>
+                        <tr>
+                            <th>Siniestro</th>
+                            <th>Agente</th>
+                            <th>Total Correcto</th>
+                            <th>Liquidado ART</th>
+                            <th>Dif. c/RIPTE</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bodyTablaResumen"></tbody>
+                </table>
+
+                <div class="box-informe">
+                    <h4 style="margin-top: 0; margin-bottom: 15px; color: #334155;">Datos para la Generación del Informe
+                        Final</h4>
+                    <div class="form-row" style="margin-bottom: 0;">
+                        <div class="form-group">
+                            <label>N° Expediente General</label>
+                            <input type="text" id="inputExpte" placeholder="Ej: 0001/2026">
+                        </div>
+                        <div class="form-group">
+                            <label>Fecha Lote Depositado</label>
+                            <input type="text" id="inputLote" placeholder="Ej: 31/01/2026">
+                        </div>
+                    </div>
+                    <button class="btn-imprimir" onclick="prepararImpresion()">Generar Nota y Tabla</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="vistaImpresion">
+
+            <div class="seccion-nota"
+                style="padding: 20px; background: #fff; border: 1px solid #ddd; border-radius: 8px; margin-top: 30px;">
+
+                <div
+                    style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #333; padding-bottom: 15px; margin-bottom: 20px;">
+                    <div>
+                        <h2 style="margin: 0; color: #333; font-family: monospace;">REPORTE DE AUDITORÍA ALGORÍTMICA
+                            (MOCK)</h2>
+                        <p style="margin: 5px 0 0 0; color: #666; font-size: 14px; font-weight: bold;">Módulo de Cruce
+                            de Datos y Ajuste de Índices</p>
+                    </div>
+                    <div style="text-align: right; font-size: 13px; color: #444; font-family: monospace;">
+                        <strong>Lote de Procesamiento:</strong> <span id="notaLote"></span><br>
+                        <strong>ID de Transacción:</strong> <span id="notaExpte"></span><br>
+                        <strong>Fecha de Ejecución:</strong> <span id="notaFecha"></span>
+                    </div>
+                </div>
+
+                <div
+                    style="background-color: #f8f9fa; border-left: 4px solid #007BFF; padding: 10px 15px; margin-bottom: 25px;">
+                    <p style="margin: 0; text-align: justify; font-size: 13px; color: #555; line-height: 1.5;">
+                        <strong>Log de Sistema:</strong> El motor de cálculo XSLT/JS ha procesado los registros
+                        ingresados en el actual lote de prueba. A continuación, se detalla el cruce dinámico entre los
+                        importes declarados y las proyecciones esperadas según el índice matemático parametrizado
+                        (RIPTE). Toda diferencia ha sido calculada automáticamente por el pipeline. <br><br>
+                        <em>⚠️ Este documento es el resultado de una prueba de concepto técnica y carece de validez
+                            legal, contable o administrativa.</em>
+                    </p>
+                </div>
+
+                <div id="tablaResultados" class="table-responsive"></div>
+
+                <div
+                    style="margin-top: 30px; border-top: 1px dashed #ccc; padding-top: 10px; text-align: center; font-size: 11px; color: #888; font-family: monospace;">
+                    *** FIN DEL REPORTE AUTOGENERADO ***
+                </div>
+
+            </div>
+
+            <div class="seccion-tabla">
+                <div style="text-align: left; margin-bottom: 15px;">
+                    <h3 style="font-size: 12px; margin: 0 0 5px 0; font-family: monospace; color: #222;">
+                        DATA-GRID RESULTANTE: AUDITORÍA DE LOTES. ID Transacción: <span id="outExpte"></span> | Lote N°:
+                        <span id="outLote"></span>
+                    </h3>
+                    <p style="font-size: 9px; color: #666; margin: 0; font-family: monospace;">
+                        [Log de Operación] Fórmula Base: Costo Diario = (Salario Base ÷ 30) × 1.083 │ Cargas =
+                        Proporcional (24.5%) + Costo Fijo │ Factor Ajuste = Índice de Cierre / Índice Origen
+                    </p>
+                </div>
+
+                <table id="tablaFinal">
+                    <thead>
+                        <tr style="font-family: monospace; font-size: 10px;">
+                            <th>ID Incidente</th>
+                            <th>ID Interno</th>
+                            <th>Usuario</th>
+                            <th>Ciclo</th>
+                            <th>Días Inact.</th>
+                            <th>Salario Base ($)</th>
+                            <th>Costo Diario ($)</th>
+                            <th>Subtotal Calc. ($)</th>
+                            <th>Cargas Soc. ($)</th>
+                            <th>Total Esperado ($)</th>
+                            <th>Aporte Entidad ($)</th>
+                            <th>Dif. Bruta ($)</th>
+                            <th>Factor Ajuste</th>
+                            <th>Total Ajustado ($)</th>
+                            <th>Dif. Neta ($)</th>
+                        </tr>
+                    </thead>
+                </table>
+
+                <p style="font-size: 9px; margin-top: 10px; margin-bottom: 3px; font-family: monospace;">
+                    (*) Valor negativo (<span class="rojo" style="font-weight: bold;">rojo</span>): Desviación a favor
+                    de la Entidad Emisora. │ Valor positivo (<span class="verde"
+                        style="font-weight: bold;">verde</span>): Margen retenido en el Sistema Local.
+                </p>
+                <p style="font-size: 9px; color: #666; margin-top: 0; font-family: monospace;">
+                    Índices de ajuste aplicados correspondientes a bases de datos financieras públicas (Mock Data).
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>

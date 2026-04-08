@@ -1,0 +1,280 @@
+/* Regla universal para evitar desbordamientos */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+:root {
+    --acento: #007BFF;
+    --acento-hover: #0056b3;
+    --danger: #dc3545;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+    background-color: #f4f4f9;
+    color: #333;
+    margin: 0;
+}
+
+.container {
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.form-row {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+}
+
+.form-group {
+    flex: 1;
+    min-width: 180px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+input {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.help-text {
+    font-size: 11px;
+    color: #666;
+    margin-top: 3px;
+    display: block;
+}
+
+button {
+    padding: 10px 15px;
+    background-color: var(--acento);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    transition: background 0.3s;
+    width: 100%;
+}
+
+button:hover {
+    background-color: var(--acento-hover);
+}
+
+.btn-danger {
+    background-color: var(--danger);
+    padding: 5px 10px;
+    font-size: 12px;
+    width: auto;
+}
+
+.btn-danger:hover {
+    background-color: #c82333;
+}
+
+.btn-move {
+    background-color: #6c757d;
+    color: white;
+    padding: 5px 10px;
+    font-size: 12px;
+    width: auto;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-right: 5px;
+    transition: background 0.3s;
+}
+
+.btn-move:hover {
+    background-color: #5a6268;
+}
+
+.btn-move:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+}
+
+.btn-imprimir {
+    background-color: #4a4a4a;
+    margin-top: 10px;
+    font-size: 16px;
+    padding: 12px;
+}
+
+.periodo-box {
+    background-color: #f9f9f9;
+    border: 1px solid #e2e2e2;
+    padding: 10px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    position: relative;
+}
+
+.remove-period {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    cursor: pointer;
+    color: red;
+    font-weight: bold;
+}
+
+.input-readonly {
+    background-color: #e9ecef;
+    cursor: not-allowed;
+    color: #555;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    font-size: 12px;
+}
+
+th,
+td {
+    border: 1px solid #000;
+    padding: 6px;
+    text-align: right;
+}
+
+th {
+    background-color: #0056b3 !important;
+    color: white !important;
+    text-align: center;
+    font-weight: bold;
+}
+
+td.text-center {
+    text-align: center;
+}
+
+td.text-left {
+    text-align: left;
+}
+
+.fila-totales td {
+    background-color: #0056b3 !important;
+    color: white !important;
+    font-weight: bold;
+}
+
+#vistaImpresion {
+    display: none;
+}
+
+.rojo {
+    color: red;
+}
+
+.verde {
+    color: green;
+}
+
+.fila-totales td.rojo {
+    color: #ff9999 !important;
+}
+
+.fila-totales td.verde {
+    color: #99ff99 !important;
+}
+
+.box-informe {
+    background-color: #e2e8f0;
+    padding: 15px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    margin-top: 30px;
+}
+
+.seccion-nota p {
+    text-indent: 70px;
+    margin-bottom: 15px;
+}
+
+/* Ajustes de Paginación Mixta */
+@page {
+    margin: 10mm;
+}
+
+@page hoja_vertical {
+    size: A4 portrait;
+    margin: 20mm;
+}
+
+@page hoja_horizontal {
+    size: A4 landscape;
+    margin: 10mm;
+}
+
+@media print {
+    body {
+        background-color: white;
+        margin: 0;
+        padding: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    .container {
+        box-shadow: none;
+        border: none;
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+        width: 100%;
+    }
+
+    #vistaImpresion {
+        display: block;
+        width: 100%;
+    }
+
+    .seccion-nota {
+        page: hoja_vertical;
+        page-break-after: always;
+    }
+
+    .seccion-tabla {
+        page: hoja_horizontal;
+        padding: 5mm;
+    }
+
+    table {
+        width: 100%;
+        table-layout: auto;
+        page-break-inside: auto;
+    }
+
+    tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+    }
+
+    tbody {
+        page-break-inside: avoid;
+    }
+}
