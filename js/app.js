@@ -135,8 +135,11 @@ function procesarSiniestro() {
         return;
     }
 
+    // Si no hay RIPTE, advierti pero NO corta la ejecución
+    let tieneRipte = true;
     if (!tablaRipte[mesBase]) {
-        alert("El Mes Base detectado no está en la tabla de RIPTE cargada."); return;
+        alert("Advertencia: El RIPTE para el mes base " + mesBase + " no está cargado. Se calcularán los totales del siniestro sin el ajuste por RIPTE.");
+        tieneRipte = false;
     }
 
     const cajasPeriodos = document.querySelectorAll('.periodo-box');
@@ -180,12 +183,23 @@ function procesarSiniestro() {
     const factorRipte = ripteActual / tablaRipte[mesBase];
     const totalAjRipte = totalCorrecto * factorRipte;
     const difConRipte = totalAjRipte - liquidadoART;
+    const difSinRipte = totalCorrecto - liquidadoART;
+
+    // Calcula variables RIPTE solo si existe el dato
+    let factorRipte = 0, totalAjRipte = 0, difConRipte = 0;
+    if (tieneRipte) {
+        factorRipte = ripteActual / tablaRipte[mesBase];
+        totalAjRipte = totalCorrecto * factorRipte;
+        difConRipte = totalAjRipte - liquidadoART;
+    }
 
     const nuevoRegistro = {
         siniestro, legajo: legajoGlobal, nombre: agenteGlobal,
         liquidadoART, totalCorrecto, difSinRipte,
-        factorRipte: factorRipte.toFixed(4),
-        totalAjRipte, difConRipte,
+        factorRipte: tieneRipte ? factorRipte.toFixed(4) : "S/D",
+        totalAjRipte: tieneRipte ? totalAjRipte : null,
+        difConRipte: tieneRipte ? difConRipte : null,
+        tieneRipte,
         periodos: periodosObj
     };
 
@@ -213,7 +227,9 @@ function actualizarTablaResumen() {
                 <td class="text-left">${s.nombre}</td>
                 <td>${formatMoney(s.totalCorrecto)}</td>
                 <td>${formatMoney(s.liquidadoART)}</td>
-                <td>${formatMoney(s.difConRipte)}</td>
+                <td class="${s.tieneRipte ? '' : 'rojo'}">
+                    ${s.tieneRipte ? formatMoney(s.difConRipte) : 'S/D'}
+                </td>
                 <td class="text-center" style="white-space: nowrap;">
                     <button class="btn-move" onclick="moverSiniestro(${idx}, -1)" ${isFirst ? 'disabled' : ''} title="Subir">▲</button>
                     <button class="btn-move" onclick="moverSiniestro(${idx}, 1)" ${isLast ? 'disabled' : ''} title="Bajar">▼</button>
@@ -232,7 +248,7 @@ function borrarSiniestro(idx) {
 function moverSiniestro(idx, direccion) {
     const nuevoIdx = idx + direccion;
 
-    // Verificamos que no se salga de los límites del array por seguridad
+    // Verificam que no se salga de los límites del array por seguridad
     if (nuevoIdx < 0 || nuevoIdx >= loteSiniestros.length) return;
 
     // Intercambiamos los elementos en el array
@@ -240,7 +256,7 @@ function moverSiniestro(idx, direccion) {
     loteSiniestros[idx] = loteSiniestros[nuevoIdx];
     loteSiniestros[nuevoIdx] = temp;
 
-    // Refrescamos la tabla visual para que coincida con el nuevo orden del array
+    // Refresca la tabla visual para que coincida con el nuevo orden del array
     actualizarTablaResumen();
 }
 
@@ -280,11 +296,11 @@ function prepararImpresion() {
 
     // 3. Extraer día, mes y año para validar rango y existencia de la fecha
     const dia = parseInt(matchFecha[1], 10);
-    const mes = parseInt(matchFecha[2], 10) - 1; // En JS los meses van de 0 a 11
+    const mes = parseInt(matchFecha[2], 10) - 1;
     const anio = parseInt(matchFecha[3], 10);
     const fechaIngresada = new Date(anio, mes, dia);
 
-    // Validar que sea un día real en el calendario (ej: rechaza 31/02/2026)
+    // Validar que sea un día real en el calendario
     if (fechaIngresada.getFullYear() !== anio || fechaIngresada.getMonth() !== mes || fechaIngresada.getDate() !== dia) {
         alert("La fecha ingresada no existe en el calendario.");
         return;
@@ -293,7 +309,7 @@ function prepararImpresion() {
     // 4. Validar Límites (Desde 01/01/1990 hasta Hoy)
     const fechaMinima = new Date(1990, 0, 1);
     const fechaActual = new Date();
-    fechaActual.setHours(23, 59, 59, 999); // Permite cualquier hora del día actual
+    fechaActual.setHours(23, 59, 59, 999);
 
     if (fechaIngresada < fechaMinima || fechaIngresada > fechaActual) {
         alert("La fecha debe ser posterior a Enero de 1990 y no puede ser una fecha en el futuro.");
@@ -325,9 +341,10 @@ function prepararImpresion() {
     tbodiesExistentes.forEach(tb => tb.remove());
 
     let sumTotalCorrecto = 0, sumLiqArt = 0, sumDifSinRipte = 0, sumTotalAjRipte = 0, sumDifConRipte = 0;
+    let algunRipteFaltante = false;
 
     loteSiniestros.forEach(s => {
-        // Generamos un tbody por agente para evitar cortes en Chrome
+        // Genera un tbody por agente para evitar cortes en Chrome
         const tbody = document.createElement('tbody');
         const rowSpan = s.periodos.length;
 
@@ -354,8 +371,8 @@ function prepararImpresion() {
                 tr.innerHTML += `<td rowspan="${rowSpan}">${formatMoney(s.liquidadoART)}</td>`;
                 tr.innerHTML += `<td rowspan="${rowSpan}" class="${getColorClass(s.difSinRipte)}">${formatMoney(s.difSinRipte)}</td>`;
                 tr.innerHTML += `<td rowspan="${rowSpan}" class="text-center">${s.factorRipte}</td>`;
-                tr.innerHTML += `<td rowspan="${rowSpan}">${formatMoney(s.totalAjRipte)}</td>`;
-                tr.innerHTML += `<td rowspan="${rowSpan}" class="${getColorClass(s.difConRipte)}">${formatMoney(s.difConRipte)}</td>`;
+                tr.innerHTML += `<td rowspan="${rowSpan}">${s.tieneRipte ? formatMoney(s.totalAjRipte) : 'S/D'}</td>`;
+                tr.innerHTML += `<td rowspan="${rowSpan}" class="${s.tieneRipte ? getColorClass(s.difConRipte) : 'rojo'}">${s.tieneRipte ? formatMoney(s.difConRipte) : 'S/D'}</td>`;
             }
             tbody.appendChild(tr);
         });
@@ -365,9 +382,19 @@ function prepararImpresion() {
         sumTotalCorrecto += s.totalCorrecto;
         sumLiqArt += s.liquidadoART;
         sumDifSinRipte += s.difSinRipte;
-        sumTotalAjRipte += s.totalAjRipte;
-        sumDifConRipte += s.difConRipte;
+
+        // Sumam solo si hay RIPTE válido
+        if (s.tieneRipte) {
+            sumTotalAjRipte += s.totalAjRipte;
+            sumDifConRipte += s.difConRipte;
+        } else {
+            algunRipteFaltante = true;
+        }
     });
+
+    // Si faltan RIPTEs, le agregam un asterisco a los totales parciales calculados
+    const totalAjString = algunRipteFaltante ? formatMoney(sumTotalAjRipte) + '*' : formatMoney(sumTotalAjRipte);
+    const totalDifString = algunRipteFaltante ? formatMoney(sumDifConRipte) + '*' : formatMoney(sumDifConRipte);
 
     const tbodyTotales = document.createElement('tbody');
     tbodyTotales.innerHTML = `
@@ -377,8 +404,8 @@ function prepararImpresion() {
             <td>${formatMoney(sumLiqArt)}</td>
             <td class="${getColorClass(sumDifSinRipte)}">${formatMoney(sumDifSinRipte)}</td>
             <td></td>
-            <td>${formatMoney(sumTotalAjRipte)}</td>
-            <td class="${getColorClass(sumDifConRipte)}">${formatMoney(sumDifConRipte)}</td>
+            <td>${totalAjString}</td>
+            <td class="${getColorClass(sumDifConRipte)}">${totalDifString}</td>
         </tr>
     `;
     tablaFinal.appendChild(tbodyTotales);
